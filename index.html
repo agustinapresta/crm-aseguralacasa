@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALC Central de Comando</title>
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --panel: #ffffff;
+      --ink: #172027;
+      --muted: #66727d;
+      --line: #dfe4e8;
+      --accent: #0f766e;
+      --accent-2: #2563eb;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --ok: #15803d;
+      --shadow: 0 10px 30px rgba(20, 31, 42, .08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input, select { font: inherit; }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 252px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 20px 16px;
+      background: #111820;
+      color: #eef4f7;
+      border-right: 1px solid #0c1116;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      padding: 0 8px;
+    }
+
+    .mark {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: #f4b740;
+      color: #111820;
+      font-weight: 800;
+    }
+
+    .brand strong { display: block; font-size: 15px; }
+    .brand span { color: #9fb0bd; font-size: 12px; }
+
+    .nav {
+      display: grid;
+      gap: 6px;
+    }
+
+    .nav button {
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #cbd5dc;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .nav button svg { flex: 0 0 18px; }
+
+    .nav button.active,
+    .nav button:hover {
+      background: #24303a;
+      color: #ffffff;
+    }
+
+    .main {
+      min-width: 0;
+      padding: 22px 28px 36px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    .title p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      color: var(--ink);
+      padding: 9px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn:hover { box-shadow: var(--shadow); }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 112px;
+    }
+
+    .kpi .label {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.25;
+      min-height: 30px;
+    }
+
+    .kpi .value {
+      font-size: 25px;
+      line-height: 1;
+      font-weight: 760;
+      margin-top: 10px;
+      white-space: nowrap;
+    }
+
+    .kpi .delta {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .delta.good { color: var(--ok); }
+    .delta.bad { color: var(--danger); }
+    .delta.warn { color: var(--warn); }
+
+    .layout-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, .65fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .layout-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .panel-head {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .panel-head span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .panel-body { padding: 16px; }
+
+    .chart {
+      height: 260px;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      align-items: end;
+      gap: 10px;
+      padding-top: 10px;
+    }
+
+    .bar-wrap {
+      display: grid;
+      align-items: end;
+      gap: 8px;
+      height: 100%;
+      min-width: 0;
+    }
+
+    .bar {
+      border-radius: 6px 6px 2px 2px;
+      background: var(--accent-2);
+      min-height: 8px;
+      position: relative;
+    }
+
+    .bar.meta { background: var(--accent); }
+    .bar.warn { background: #d97706; }
+
+    .bar-label {
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .split-metric {
+      display: grid;
+      gap: 13px;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .track {
+      grid-column: 1 / -1;
+      height: 8px;
+      background: #edf1f3;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .track span {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #edf1f3;
+      color: #34414c;
+      white-space: nowrap;
+    }
+
+    .pill.high { background: #fee2e2; color: var(--danger); }
+    .pill.medium { background: #fef3c7; color: var(--warn); }
+    .pill.low { background: #dcfce7; color: var(--ok); }
+    .pill.info { background: #dbeafe; color: #1d4ed8; }
+
+    .alert-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .alert-item {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--warn);
+      border-radius: 8px;
+      padding: 11px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .alert-item.high { border-left-color: var(--danger); }
+    .alert-item.low { border-left-color: var(--ok); }
+
+    .alert-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .alert-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .mini-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      margin: 0 0 12px;
+    }
+
+    .clickable-row {
+      cursor: pointer;
+    }
+
+    .clickable-row:hover {
+      background: #f8fafc;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(17, 24, 32, .48);
+      z-index: 30;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(980px, 100%);
+      max-height: min(86vh, 820px);
+      overflow-y: auto;
+      background: var(--panel);
+      border-radius: 8px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .28);
+      border: 1px solid var(--line);
+    }
+
+    .modal-head {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--panel);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .modal-head p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      flex: 0 0 36px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .detail-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 70px;
+    }
+
+    .detail-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .detail-item strong {
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .modal-section {
+      padding: 0 16px 16px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .toggle-row:last-child { border-bottom: 0; }
+
+    .toggle-row strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .toggle-row span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      flex: 0 0 46px;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #cbd5dc;
+      border-radius: 999px;
+      transition: .2s;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: .2s;
+    }
+
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    .sync-log {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: #334155;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      min-height: 78px;
+      white-space: pre-wrap;
+    }
+
+    .role-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .role-strip .pill { border-radius: 8px; }
+
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(150px, 1fr)); }
+      .layout-2, .layout-3, .module-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: relative;
+        height: auto;
+      }
+      .nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .main { padding: 18px 14px 28px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .actions { justify-content: flex-start; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form-grid, .filters { grid-template-columns: 1fr; }
+      .detail-grid { grid-template-columns: 1fr; }
+      .chart { gap: 6px; }
+      th, td { padding: 9px 7px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark">ALC</div>
+        <div>
+          <strong>Central de Comando</strong>
+          <span>CRM + BI + Automatización</span>
+        </div>
+      </div>
+      <nav class="nav" id="nav"></nav>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="title">
+          <h1 id="pageTitle">Dueña / Dirección</h1>
+          <p id="pageSubtitle">Qué mirar hoy para entender ventas, inversión, clientes, pagos y siniestros.</p>
+        </div>
+        <div class="actions">
+          <select id="range">
+            <option value="today">Hoy</option>
+            <option value="week" selected>Esta semana</option>
+            <option value="month">Este mes</option>
+          </select>
+          <button class="btn" id="metaSync" title="Sincronizar Meta Ads">↻ Meta</button>
+          <button class="btn primary" id="googleSync" title="Sincronizar Google Ads">↻ Google Ads</button>
+        </div>
+      </div>
+
+      <section class="view active" id="executive"></section>
+      <section class="view" id="marketing"></section>
+      <section class="view" id="leads"></section>
+      <section class="view" id="meta"></section>
+      <section class="view" id="google"></section>
+      <section class="view" id="clients"></section>
+      <section class="view" id="cancellations"></section>
+      <section class="view" id="claims"></section>
+      <section class="view" id="alerts"></section>
+      <section class="view" id="automation"></section>
+      <section class="view" id="integrations"></section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="clientModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="clientModalTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="clientModalTitle">Ficha de cliente</h2>
+          <p id="clientModalSubtitle">Información completa del cliente seleccionado.</p>
+        </div>
+        <button class="icon-btn" id="closeClientModal" title="Cerrar">×</button>
+      </div>
+      <div id="clientModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const currency = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+    const number = new Intl.NumberFormat("es-AR");
+
+    const state = {
+      marketing: {
+        investment: 284000,
+        revenue: 1492000,
+        metaSpend: 176500,
+        googleSpend: 107500,
+        leads: 428,
+        quotes: 173,
+        issued: 61,
+        ctr: 3.9,
+        cpc: 412,
+        cpm: 5800
+      },
+      portfolio: {
+        activeClients: 842,
+        activePolicies: 1094,
+        pendingPayments: 47,
+        cancellations: 12,
+        claims: 18,
+        monthlyPremium: 18600000,
+        portfolioValue: 223200000,
+        atRisk: 31,
+        renewals: 66
+      },
+      campaigns: [
+        { channel: "Meta", name: "Hogar AMBA - Mensajes", spend: 77500, leads: 144, issued: 24, cpa: 3229, return: 408000, status: "Escalar" },
+        { channel: "Google", name: "Seguro hogar precio", spend: 68500, leads: 82, issued: 19, cpa: 3605, return: 512000, status: "Mantener" },
+        { channel: "Meta", name: "AP Monotributo", spend: 54000, leads: 91, issued: 6, cpa: 9000, return: 93000, status: "Revisar" },
+        { channel: "Google", name: "Seguro incendio comercio", spend: 39000, leads: 39, issued: 8, cpa: 4875, return: 261000, status: "Escalar" },
+        { channel: "Meta", name: "Vida Familiar", spend: 45000, leads: 72, issued: 4, cpa: 11250, return: 62000, status: "Pausar" }
+      ],
+      leadsDetail: [
+        { name: "Lucia Ferreyra", phone: "11 5482-1190", platform: "Meta", campaign: "Hogar AMBA - Mensajes", adset: "Mujeres 30-55 CABA", creative: "Video cocina protegida", keyword: "-", status: "Cotizo", owner: "Mica", talked: "Si", quote: 28800, issued: "No emitio", city: "CABA", created: "2026-06-02 09:12" },
+        { name: "Rodrigo Sosa", phone: "11 6031-8872", platform: "Google", campaign: "Seguro hogar precio", adset: "Search exacta", creative: "RSA Hogar precio", keyword: "seguro hogar precio", status: "Emitio", owner: "Juli", talked: "Si", quote: 34200, issued: "Emitio", city: "Moron", created: "2026-06-02 10:03" },
+        { name: "Carolina Mendez", phone: "11 3890-4421", platform: "Meta", campaign: "Vida Familiar", adset: "Lookalike clientes vida", creative: "Carrusel familia", keyword: "-", status: "No cotizo", owner: "Mica", talked: "Si", quote: 0, issued: "No emitio", city: "San Isidro", created: "2026-06-02 10:44" },
+        { name: "Santiago Alvarez", phone: "11 2617-7745", platform: "Google", campaign: "Seguro incendio comercio", adset: "Search comercio", creative: "RSA Comercio incendio", keyword: "seguro incendio comercio", status: "Cotizo", owner: "Tomi", talked: "Si", quote: 148000, issued: "No emitio", city: "Lanus", created: "2026-06-02 11:16" },
+        { name: "Paula Torres", phone: "11 5118-9201", platform: "Meta", campaign: "AP Monotributo", adset: "Monotributo intereses", creative: "Imagen doctora AP", keyword: "-", status: "Contactado", owner: "Juli", talked: "Si", quote: 0, issued: "No emitio", city: "Avellaneda", created: "2026-06-02 12:07" },
+        { name: "Martin Quiroga", phone: "11 6902-4418", platform: "Google", campaign: "Seguro hogar precio", adset: "Search frase", creative: "RSA Hogar cuotas", keyword: "seguro casa cuotas", status: "No contactado", owner: "Mica", talked: "No", quote: 0, issued: "No emitio", city: "Quilmes", created: "2026-06-02 12:31" },
+        { name: "Valeria Ruiz", phone: "11 2784-3300", platform: "Meta", campaign: "Hogar AMBA - Mensajes", adset: "Propietarios GBA", creative: "Testimonio hogar", keyword: "-", status: "Emitio", owner: "Tomi", talked: "Si", quote: 31500, issued: "Emitio", city: "Tigre", created: "2026-06-02 13:25" },
+        { name: "Diego Perez", phone: "11 4981-2710", platform: "Meta", campaign: "AP Monotributo", adset: "Autonomos 25-45", creative: "Reel cobertura AP", keyword: "-", status: "No cotizo", owner: "Juli", talked: "Si", quote: 0, issued: "No emitio", city: "CABA", created: "2026-06-02 14:18" }
+      ],
+      channelRows: [
+        { platform: "Meta", campaign: "Hogar AMBA - Mensajes", adset: "Mujeres 30-55 CABA", creative: "Video cocina protegida", keyword: "-", spend: 38200, impressions: 66200, clicks: 1480, leads: 72, quotes: 31, issued: 13, ctr: 2.24, cpc: 26, cpm: 577, cpl: 531, cpa: 2938 },
+        { platform: "Meta", campaign: "Hogar AMBA - Mensajes", adset: "Propietarios GBA", creative: "Testimonio hogar", keyword: "-", spend: 39300, impressions: 58800, clicks: 1290, leads: 72, quotes: 29, issued: 11, ctr: 2.19, cpc: 30, cpm: 668, cpl: 546, cpa: 3573 },
+        { platform: "Meta", campaign: "AP Monotributo", adset: "Monotributo intereses", creative: "Imagen doctora AP", keyword: "-", spend: 27800, impressions: 42100, clicks: 760, leads: 49, quotes: 14, issued: 3, ctr: 1.81, cpc: 37, cpm: 660, cpl: 567, cpa: 9267 },
+        { platform: "Meta", campaign: "AP Monotributo", adset: "Autonomos 25-45", creative: "Reel cobertura AP", keyword: "-", spend: 26200, impressions: 48900, clicks: 820, leads: 42, quotes: 13, issued: 3, ctr: 1.68, cpc: 32, cpm: 536, cpl: 624, cpa: 8733 },
+        { platform: "Meta", campaign: "Vida Familiar", adset: "Lookalike clientes vida", creative: "Carrusel familia", keyword: "-", spend: 45000, impressions: 71000, clicks: 870, leads: 72, quotes: 18, issued: 4, ctr: 1.23, cpc: 52, cpm: 634, cpl: 625, cpa: 11250 },
+        { platform: "Google", campaign: "Seguro hogar precio", adset: "Search exacta", creative: "RSA Hogar precio", keyword: "seguro hogar precio", spend: 35500, impressions: 8900, clicks: 540, leads: 46, quotes: 24, issued: 12, ctr: 6.07, cpc: 66, cpm: 3989, cpl: 772, cpa: 2958 },
+        { platform: "Google", campaign: "Seguro hogar precio", adset: "Search frase", creative: "RSA Hogar cuotas", keyword: "seguro casa cuotas", spend: 33000, impressions: 7800, clicks: 420, leads: 36, quotes: 18, issued: 7, ctr: 5.38, cpc: 79, cpm: 4231, cpl: 917, cpa: 4714 },
+        { platform: "Google", campaign: "Seguro incendio comercio", adset: "Search comercio", creative: "RSA Comercio incendio", keyword: "seguro incendio comercio", spend: 39000, impressions: 5200, clicks: 310, leads: 39, quotes: 21, issued: 8, ctr: 5.96, cpc: 126, cpm: 7500, cpl: 1000, cpa: 4875 }
+      ],
+      daily: [
+        { day: "Lun", leads: 52, issued: 8 },
+        { day: "Mar", leads: 68, issued: 11 },
+        { day: "Mié", leads: 61, issued: 9 },
+        { day: "Jue", leads: 74, issued: 14 },
+        { day: "Vie", leads: 83, issued: 12 },
+        { day: "Sáb", leads: 49, issued: 5 },
+        { day: "Dom", leads: 41, issued: 2 },
+        { day: "Hoy", leads: 38, issued: 6 }
+      ],
+      clients: [
+        { id: "CLI-1001", name: "María Paz R.", dni: "28.441.992", phone: "11 5482-1190", email: "maria.paz@example.com", address: "Av. Santa Fe 3240", product: "Hogar", policy: "POL-HOG-8821", company: "Sancor", premium: 23500, payMethod: "Tarjeta", status: "Activo", payment: "Al día", renewal: "2026-06-28", value: 282000, risk: "Bajo", city: "CABA", locality: "Palermo", gender: "Femenino", age: 42, source: "Meta", joined: "2025-08-14", messages: "Bienvenida enviada, recordatorio de renovación pendiente.", payments: "Sin deuda. Último pago 2026-05-28.", claims: "SIN-1027 Cristales aprobado.", cancellations: "Sin bajas registradas.", notes: "Cliente de alto potencial para cross selling de AP." },
+        { id: "CLI-1002", name: "Germán L.", dni: "24.903.112", phone: "11 6031-8872", email: "german.l@example.com", address: "Arias 1842", product: "Comercio", policy: "POL-COM-4420", company: "Zurich", premium: 92000, payMethod: "CBU", status: "En mora", payment: "Vencido", renewal: "2026-07-10", value: 1104000, risk: "Alto", city: "Morón", locality: "Castelar", gender: "Masculino", age: 51, source: "Google", joined: "2024-11-02", messages: "Flujo de mora activo desde 2026-06-01.", payments: "Pago de mayo vencido hace 8 días.", claims: "SIN-1028 documentación pendiente.", cancellations: "Riesgo de baja si no regulariza esta semana.", notes: "Llamar antes de enviar nueva intimación." },
+        { id: "CLI-1003", name: "Sol A.", dni: "32.771.084", phone: "11 3890-4421", email: "sol.a@example.com", address: "Alvear 650", product: "Vida", policy: "POL-VID-2018", company: "La Caja", premium: 18400, payMethod: "Tarjeta", status: "Renovación próxima", payment: "Al día", renewal: "2026-06-18", value: 220800, risk: "Medio", city: "San Isidro", locality: "Martínez", gender: "Femenino", age: 36, source: "Meta", joined: "2025-06-19", messages: "Enviar renovación 30 días antes y refuerzo 7 días antes.", payments: "Al día.", claims: "Sin siniestros.", cancellations: "Sin bajas registradas.", notes: "Preguntó por cobertura hogar." },
+        { id: "CLI-1004", name: "Norte SRL", dni: "30-71888112-4", phone: "11 2617-7745", email: "admin@nortesrl.example", address: "Hipólito Yrigoyen 4210", product: "Integral comercio", policy: "POL-INT-5530", company: "Federación", premium: 148000, payMethod: "Transferencia", status: "Activo", payment: "Pendiente", renewal: "2026-08-02", value: 1776000, risk: "Medio", city: "Lanús", locality: "Lanús Oeste", gender: "Empresa", age: 0, source: "Google", joined: "2025-02-03", messages: "Se pidió comprobante de transferencia.", payments: "Pendiente de imputación.", claims: "SIN-1026 enviado a compañía.", cancellations: "Sin bajas registradas.", notes: "Cuenta empresa, revisar paquete de caución." },
+        { id: "CLI-1005", name: "Valeria Ruiz", dni: "26.110.882", phone: "11 2784-3300", email: "valeria.ruiz@example.com", address: "Av. de los Lagos 1120", product: "Hogar", policy: "POL-HOG-9102", company: "Sancor", premium: 31500, payMethod: "Tarjeta", status: "Activo", payment: "Al día", renewal: "2026-09-12", value: 378000, risk: "Bajo", city: "Tigre", locality: "Nordelta", gender: "Femenino", age: 47, source: "Meta", joined: "2026-01-12", messages: "Bienvenida enviada y póliza entregada.", payments: "Al día.", claims: "Sin siniestros.", cancellations: "Sin bajas registradas.", notes: "Emitió desde campaña Hogar AMBA." },
+        { id: "CLI-1006", name: "Santiago A.", dni: "27.918.221", phone: "11 4981-2710", email: "santiago.a@example.com", address: "Las Flores 923", product: "Comercio", policy: "POL-COM-7811", company: "Zurich", premium: 118000, payMethod: "CBU", status: "Activo", payment: "Al día", renewal: "2026-10-03", value: 1416000, risk: "Bajo", city: "Avellaneda", locality: "Wilde", gender: "Masculino", age: 44, source: "Google", joined: "2026-03-05", messages: "Se envió póliza y factura.", payments: "Al día.", claims: "Sin siniestros.", cancellations: "Sin bajas registradas.", notes: "Buen cliente para integral comercio plus." }
+      ],
+      cancellations: [
+        { date: "2026-06-01", client: "Laura Benítez", product: "Hogar", company: "Sancor", source: "Meta", reason: "Precio", premium: 26500, months: 7, recovery: "WhatsApp recuperación enviado", owner: "Atención", status: "En recuperación" },
+        { date: "2026-05-29", client: "Estudio Delta", product: "Integral comercio", company: "Federación", source: "Google", reason: "Cerró actividad", premium: 132000, months: 14, recovery: "No recuperable", owner: "Dirección", status: "Cerrada" },
+        { date: "2026-05-26", client: "Pablo Rivas", product: "AP", company: "La Caja", source: "Meta", reason: "Falta de pago", premium: 14200, months: 4, recovery: "Llamado pendiente", owner: "Comercial", status: "Pendiente" },
+        { date: "2026-05-18", client: "Claudia Molina", product: "Vida", company: "Zurich", source: "Google", reason: "Cambió de productor", premium: 19800, months: 11, recovery: "Encuesta enviada", owner: "Atención", status: "Perdida" },
+        { date: "2026-05-12", client: "Taller Oeste", product: "Comercio", company: "Sancor", source: "Referido", reason: "Cobertura insuficiente", premium: 88000, months: 9, recovery: "Cotización alternativa", owner: "Comercial", status: "En recuperación" }
+      ],
+      claims: [
+        { id: "SIN-1028", client: "Germán L.", type: "Daño por agua", company: "Zurich", claimed: 780000, approved: 0, status: "Documentación pendiente", owner: "Atención", days: 11 },
+        { id: "SIN-1027", client: "María Paz R.", type: "Cristales", company: "Sancor", claimed: 95000, approved: 84000, status: "Aprobado", owner: "Siniestros", days: 5 },
+        { id: "SIN-1026", client: "Norte SRL", type: "Incendio", company: "Federación", claimed: 2600000, approved: 0, status: "Enviado a compañía", owner: "Siniestros", days: 17 }
+      ],
+      alerts: [
+        { priority: "Alta", category: "Marketing", title: "Vida Familiar tiene CPA 76% sobre objetivo", action: "Pausar anuncios de bajo CTR y mover presupuesto a Hogar AMBA.", owner: "Marketing", state: "Pendiente" },
+        { priority: "Alta", category: "Pagos", title: "47 pagos pendientes, 13 ya vencidos", action: "Activar flujo de mora y asignar llamados a atención.", owner: "Atención", state: "En curso" },
+        { priority: "Media", category: "Ventas", title: "22 cotizaciones sin seguimiento en 24 horas", action: "Reasignar a comercial y enviar WhatsApp de recuperación.", owner: "Comercial", state: "Pendiente" },
+        { priority: "Media", category: "Clientes", title: "66 renovaciones próximas", action: "Iniciar campaña 30 días antes del vencimiento.", owner: "Atención", state: "Pendiente" },
+        { priority: "Alta", category: "Siniestros", title: "SIN-1028 requiere documentación", action: "Solicitar fotos y presupuesto al cliente.", owner: "Siniestros", state: "Pendiente" },
+        { priority: "Baja", category: "Cartera", title: "8 clientes Hogar sin cobertura AP", action: "Marcar oportunidad de cross selling.", owner: "Comercial", state: "Nuevo" }
+      ]
+    };
+
+    const pages = [
+      ["executive", "⌂", "Dirección", "Qué mirar hoy para entender ventas, inversión, clientes, pagos y siniestros."],
+      ["marketing", "◉", "Marketing", "Performance combinada de Meta, Google y emisiones reales del CRM."],
+      ["leads", "●", "Leads", "Trazabilidad completa por lead: plataforma, campaña, adset, creativo, keyword y estado comercial."],
+      ["meta", "M", "Meta Ads", "Reporte granular de Meta con filtros por campaña, adset y creativo."],
+      ["google", "G", "Google Ads", "Reporte granular de Google con filtros por campaña, grupo, anuncio y keyword."],
+      ["clients", "□", "Clientes", "Cartera actual, pagos, renovaciones, valor y riesgo de baja."],
+      ["cancellations", "−", "Bajas", "Anulaciones, motivos de baja, recuperaciones y pérdida de prima."],
+      ["claims", "⚑", "Siniestros", "Gestión de siniestros, documentación, montos y tiempos de resolución."],
+      ["alerts", "!", "Alertas", "Panel accionable con prioridad, responsable y próxima acción."],
+      ["automation", "⚙", "Automatizaciones", "Flujos de WhatsApp activables para clientes y oportunidades."],
+      ["integrations", "↔", "Integraciones", "Conectores API-ready para Meta Ads, Google Ads y cron diario."]
+    ];
+
+    function kpi(label, value, delta, tone = "") {
+      return `<article class="kpi"><div class="label">${label}</div><div class="value">${value}</div><div class="delta ${tone}">${delta}</div></article>`;
+    }
+
+    function panel(title, subtitle, body) {
+      return `<section class="panel"><div class="panel-head"><h2>${title}</h2><span>${subtitle || ""}</span></div><div class="panel-body">${body}</div></section>`;
+    }
+
+    function chart(rows, primary = "leads") {
+      const max = Math.max(...rows.map(row => row[primary]));
+      return `<div class="chart">${rows.map(row => `
+        <div class="bar-wrap">
+          <div class="bar ${primary === "issued" ? "meta" : ""}" style="height:${Math.max(8, row[primary] / max * 100)}%"></div>
+          <div class="bar-label">${row.day}</div>
+        </div>`).join("")}</div>`;
+    }
+
+    function campaignRows() {
+      return state.campaigns.map(c => `<tr>
+        <td>${c.channel}</td><td>${c.name}</td><td>${currency.format(c.spend)}</td>
+        <td>${number.format(c.leads)}</td><td>${c.issued}</td><td>${currency.format(c.cpa)}</td>
+        <td>${currency.format(c.return)}</td><td><span class="pill ${c.status === "Pausar" ? "high" : c.status === "Revisar" ? "medium" : "low"}">${c.status}</span></td>
+      </tr>`).join("");
+    }
+
+    function sumRows(rows, field) {
+      return rows.reduce((total, row) => total + row[field], 0);
+    }
+
+    function uniqueOptions(rows, field) {
+      return [...new Set(rows.map(row => row[field]))].filter(Boolean);
+    }
+
+    function optionList(rows, field, label = "Todos") {
+      return `<option value="">${label}</option>${uniqueOptions(rows, field).map(value => `<option value="${value}">${value}</option>`).join("")}`;
+    }
+
+    function statusClass(value) {
+      if (value === "Emitio" || value === "Emitió") return "low";
+      if (value === "No contactado" || value === "No cotizo" || value === "No cotizó") return "high";
+      if (value === "Contactado" || value === "Cotizo" || value === "Cotizó") return "medium";
+      return "info";
+    }
+
+    function leadRows(rows) {
+      return rows.map(lead => `<tr>
+        <td>${lead.created}</td><td>${lead.name}</td><td>${lead.phone}</td><td>${lead.platform}</td>
+        <td>${lead.campaign}</td><td>${lead.adset}</td><td>${lead.creative}</td><td>${lead.keyword}</td>
+        <td>${lead.talked}</td><td><span class="pill ${statusClass(lead.status)}">${lead.status}</span></td>
+        <td>${currency.format(lead.quote)}</td><td>${lead.issued}</td><td>${lead.owner}</td>
+      </tr>`).join("");
+    }
+
+    function channelRows(rows) {
+      return rows.map(row => `<tr>
+        <td>${row.campaign}</td><td>${row.adset}</td><td>${row.creative}</td><td>${row.keyword}</td>
+        <td>${currency.format(row.spend)}</td><td>${number.format(row.impressions)}</td><td>${number.format(row.clicks)}</td>
+        <td>${row.ctr}%</td><td>${currency.format(row.cpc)}</td><td>${currency.format(row.cpm)}</td>
+        <td>${row.leads}</td><td>${row.quotes}</td><td>${row.issued}</td><td>${currency.format(row.cpl)}</td><td>${currency.format(row.cpa)}</td>
+      </tr>`).join("");
+    }
+
+    function demographicRows(field) {
+      const totals = state.clients.reduce((acc, client) => {
+        const value = field === "ageBand" ? ageBand(client.age) : client[field];
+        acc[value] = (acc[value] || 0) + 1;
+        return acc;
+      }, {});
+      const max = Math.max(...Object.values(totals));
+      return Object.entries(totals).map(([label, count]) => `<div class="metric-row"><strong>${label}</strong><span>${count}</span><div class="track"><span style="width:${Math.max(10, count / max * 100)}%"></span></div></div>`).join("");
+    }
+
+    function ageBand(age) {
+      if (!age) return "Empresa";
+      if (age < 35) return "18-34";
+      if (age < 45) return "35-44";
+      if (age < 55) return "45-54";
+      return "55+";
+    }
+
+    function detailItem(label, value) {
+      return `<div class="detail-item"><span>${label}</span><strong>${value || "-"}</strong></div>`;
+    }
+
+    function openClientModal(clientId) {
+      const client = state.clients.find(item => item.id === clientId);
+      if (!client) return;
+      document.querySelector("#clientModalTitle").textContent = client.name;
+      document.querySelector("#clientModalSubtitle").textContent = `${client.status} · ${client.product} · ${client.company}`;
+      document.querySelector("#clientModalBody").innerHTML = `
+        <div class="detail-grid">
+          ${detailItem("ID", client.id)}
+          ${detailItem("DNI / CUIT", client.dni)}
+          ${detailItem("Teléfono", client.phone)}
+          ${detailItem("Email", client.email)}
+          ${detailItem("Dirección", `${client.address}, ${client.locality}`)}
+          ${detailItem("Alta", client.joined)}
+          ${detailItem("Estado", client.status)}
+          ${detailItem("Riesgo de baja", client.risk)}
+          ${detailItem("Origen", client.source)}
+          ${detailItem("Producto", client.product)}
+          ${detailItem("Póliza", client.policy)}
+          ${detailItem("Compañía", client.company)}
+          ${detailItem("Prima", currency.format(client.premium))}
+          ${detailItem("Forma de pago", client.payMethod)}
+          ${detailItem("Estado de pago", client.payment)}
+          ${detailItem("Próximo vencimiento", client.renewal)}
+          ${detailItem("Valor estimado", currency.format(client.value))}
+          ${detailItem("Demografía", `${client.gender} · ${client.age || "Empresa"} · ${client.city}`)}
+        </div>
+        <div class="modal-section">
+          <div class="module-grid">
+            ${panel("Historial de pagos", "Resumen", `<p class="mini-note">${client.payments}</p>`)}
+            ${panel("Historial de mensajes", "WhatsApp y seguimiento", `<p class="mini-note">${client.messages}</p>`)}
+            ${panel("Siniestros", "Casos vinculados", `<p class="mini-note">${client.claims}</p>`)}
+            ${panel("Anulaciones / bajas", "Historial", `<p class="mini-note">${client.cancellations}</p>`)}
+          </div>
+          ${panel("Notas internas", "Equipo", `<p class="mini-note">${client.notes}</p>`)}
+        </div>
+      `;
+      document.querySelector("#clientModal").classList.add("open");
+      document.querySelector("#clientModal").setAttribute("aria-hidden", "false");
+    }
+
+    function closeClientModal() {
+      document.querySelector("#clientModal").classList.remove("open");
+      document.querySelector("#clientModal").setAttribute("aria-hidden", "true");
+    }
+
+    function bindClientRows() {
+      document.querySelectorAll("[data-client-id]").forEach(row => {
+        row.addEventListener("click", () => openClientModal(row.dataset.clientId));
+      });
+    }
+
+    function cancellationRows() {
+      return state.cancellations.map(item => `<tr>
+        <td>${item.date}</td><td>${item.client}</td><td>${item.product}</td><td>${item.company}</td>
+        <td>${item.source}</td><td>${item.reason}</td><td>${currency.format(item.premium)}</td>
+        <td>${item.months}</td><td>${item.recovery}</td><td>${item.owner}</td>
+        <td><span class="pill ${item.status === "Cerrada" || item.status === "Perdida" ? "high" : item.status === "Pendiente" ? "medium" : "info"}">${item.status}</span></td>
+      </tr>`).join("");
+    }
+
+    function alertCards(limit = state.alerts.length) {
+      return state.alerts.slice(0, limit).map(a => {
+        const cls = a.priority === "Alta" ? "high" : a.priority === "Baja" ? "low" : "";
+        return `<div class="alert-item ${cls}">
+          <div class="alert-title"><span>${a.title}</span><span class="pill ${cls || "medium"}">${a.priority}</span></div>
+          <p>${a.category} · Responsable: ${a.owner} · Estado: ${a.state}</p>
+          <p>${a.action}</p>
+        </div>`;
+      }).join("");
+    }
+
+    function renderExecutive() {
+      const closeRate = Math.round(state.marketing.issued / state.marketing.leads * 1000) / 10;
+      const cpa = Math.round(state.marketing.investment / state.marketing.issued);
+      document.querySelector("#executive").innerHTML = `
+        <div class="kpi-grid">
+          ${kpi("Leads ingresados", number.format(state.marketing.leads), "+18% vs semana anterior", "good")}
+          ${kpi("Cotizaciones", number.format(state.marketing.quotes), "40,4% de leads", "good")}
+          ${kpi("Emisiones", number.format(state.marketing.issued), `${closeRate}% tasa de cierre`, "good")}
+          ${kpi("Inversión total", currency.format(state.marketing.investment), `Meta ${currency.format(state.marketing.metaSpend)} · Google ${currency.format(state.marketing.googleSpend)}`)}
+          ${kpi("Retorno emitido", currency.format(state.marketing.revenue), `CPA real ${currency.format(cpa)}`, "good")}
+          ${kpi("Alertas críticas", "3", "Requieren atención hoy", "bad")}
+          ${kpi("Clientes activos", number.format(state.portfolio.activeClients), `${state.portfolio.atRisk} en riesgo`, "warn")}
+          ${kpi("Pólizas activas", number.format(state.portfolio.activePolicies), `${state.portfolio.renewals} renovaciones próximas`)}
+          ${kpi("Pagos pendientes", number.format(state.portfolio.pendingPayments), "13 vencidos", "bad")}
+          ${kpi("Anulaciones", number.format(state.portfolio.cancellations), "Mes en curso", "warn")}
+          ${kpi("Siniestros cargados", number.format(state.portfolio.claims), "6 abiertos", "warn")}
+          ${kpi("Valor cartera", currency.format(state.portfolio.portfolioValue), "Prima anualizada estimada", "good")}
+        </div>
+        <div class="layout-2">
+          ${panel("Evolución semanal", "Leads ingresados", chart(state.daily, "leads"))}
+          ${panel("Qué mirar hoy", "5 a 10 prioridades", `<div class="alert-list">${alertCards(6)}</div>`)}
+        </div>
+        <div class="layout-2">
+          ${panel("Ranking de campañas", "Inversión + CRM real", `<table><thead><tr><th>Canal</th><th>Campaña</th><th>Inversión</th><th>Leads</th><th>Emisiones</th><th>CPA</th><th>Retorno</th><th>Acción</th></tr></thead><tbody>${campaignRows()}</tbody></table>`)}
+          ${panel("Canales", "Rendimiento comparado", `<div class="split-metric">
+            <div class="metric-row"><strong>Meta Ads</strong><span>${currency.format(state.marketing.metaSpend)}</span><div class="track"><span style="width:62%"></span></div></div>
+            <div class="metric-row"><strong>Google Ads</strong><span>${currency.format(state.marketing.googleSpend)}</span><div class="track"><span style="width:38%; background: var(--accent-2)"></span></div></div>
+            <div class="metric-row"><strong>Mejor canal</strong><span>Google por CPA</span><div class="track"><span style="width:72%; background: var(--ok)"></span></div></div>
+            <div class="metric-row"><strong>Mayor volumen</strong><span>Meta por leads</span><div class="track"><span style="width:81%; background: #d97706"></span></div></div>
+          </div>`)}
+        </div>`;
+    }
+
+    function renderMarketing() {
+      document.querySelector("#marketing").innerHTML = `
+        <div class="kpi-grid">
+          ${kpi("Inversión total", currency.format(state.marketing.investment), "Meta + Google")}
+          ${kpi("Leads por canal", number.format(state.marketing.leads), "Meta 307 · Google 121")}
+          ${kpi("CPL", currency.format(Math.round(state.marketing.investment / state.marketing.leads)), "Costo por lead", "good")}
+          ${kpi("CPA real", currency.format(Math.round(state.marketing.investment / state.marketing.issued)), "Con emisiones CRM", "good")}
+          ${kpi("CTR promedio", `${state.marketing.ctr}%`, "Meta 4,4 · Google 3,1")}
+          ${kpi("CPC promedio", currency.format(state.marketing.cpc), "CPM " + currency.format(state.marketing.cpm))}
+        </div>
+        <div class="layout-2">
+          ${panel("Emisiones atribuidas", "Últimos 8 días", chart(state.daily, "issued"))}
+          ${panel("Diagnóstico", "Plataformas + CRM", `<div class="alert-list">${alertCards(3)}</div>`)}
+        </div>
+        ${panel("Ranking operativo de campañas", "Pausar, mantener o escalar", `<table><thead><tr><th>Canal</th><th>Campaña</th><th>Inversión</th><th>Leads</th><th>Emisiones</th><th>CPA</th><th>Retorno</th><th>Acción</th></tr></thead><tbody>${campaignRows()}</tbody></table>`)}
+      `;
+    }
+
+    function renderLeads() {
+      const rows = state.leadsDetail;
+      const talked = rows.filter(lead => lead.talked === "Si").length;
+      const quoted = rows.filter(lead => lead.status === "Cotizo" || lead.status === "Emitio").length;
+      const issued = rows.filter(lead => lead.issued === "Emitio").length;
+      document.querySelector("#leads").innerHTML = `
+        <div class="kpi-grid">
+          ${kpi("Leads visibles", rows.length, "Detalle individual")}
+          ${kpi("Hablaron", talked, `${Math.round(talked / rows.length * 100)}% contactados`, "good")}
+          ${kpi("Cotizaron", quoted, "Incluye emitidos", "good")}
+          ${kpi("Emitieron", issued, `${Math.round(issued / rows.length * 100)}% cierre mock`, "good")}
+          ${kpi("Sin contactar", rows.filter(lead => lead.status === "No contactado").length, "Prioridad comercial", "bad")}
+          ${kpi("No cotizaron", rows.filter(lead => lead.status === "No cotizo").length, "Revisar objeción", "warn")}
+        </div>
+        ${panel("Leads por origen y estado", "Plataforma, campaña, adset, creativo, keyword y responsable", `
+          <div class="filters">
+            <label>Plataforma<select id="leadPlatform">${optionList(rows, "platform", "Todas")}</select></label>
+            <label>Campaña<select id="leadCampaign">${optionList(rows, "campaign", "Todas")}</select></label>
+            <label>Adset / Grupo<select id="leadAdset">${optionList(rows, "adset", "Todos")}</select></label>
+            <label>Estado<select id="leadStatus">${optionList(rows, "status", "Todos")}</select></label>
+            <label>Responsable<select id="leadOwner">${optionList(rows, "owner", "Todos")}</select></label>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Lead</th><th>Teléfono</th><th>Plataforma</th><th>Campaña</th><th>Adset/Grupo</th><th>Creativo/Anuncio</th><th>Keyword</th><th>Habló</th><th>Estado</th><th>Cotización</th><th>Emisión</th><th>Responsable</th></tr></thead><tbody id="leadRows">${leadRows(rows)}</tbody></table></div>
+        `)}
+      `;
+      bindLeadFilters();
+    }
+
+    function renderChannel(platform) {
+      const target = platform === "Meta" ? "#meta" : "#google";
+      const rows = state.channelRows.filter(row => row.platform === platform);
+      const label = platform === "Meta" ? "adset" : "grupo de anuncios";
+      document.querySelector(target).innerHTML = `
+        <div class="kpi-grid" id="${platform.toLowerCase()}Kpis">
+          ${channelKpis(rows)}
+        </div>
+        ${panel(`${platform} Ads`, `Reporte por campaña, ${label}, anuncio, keyword y performance CRM`, `
+          <p class="mini-note">Estas métricas están modeladas como snapshots diarios automáticos. Con credenciales reales, se reemplaza el mock por la API y se mantienen los mismos filtros.</p>
+          <div class="filters">
+            <label>Campaña<select data-channel-filter="${platform}" data-field="campaign">${optionList(rows, "campaign", "Todas")}</select></label>
+            <label>${platform === "Meta" ? "Adset" : "Grupo"}<select data-channel-filter="${platform}" data-field="adset">${optionList(rows, "adset", "Todos")}</select></label>
+            <label>${platform === "Meta" ? "Creativo" : "Anuncio"}<select data-channel-filter="${platform}" data-field="creative">${optionList(rows, "creative", "Todos")}</select></label>
+            <label>Keyword<select data-channel-filter="${platform}" data-field="keyword">${optionList(rows, "keyword", "Todas")}</select></label>
+            <label>Métrica<select data-channel-filter="${platform}" data-field="metric"><option value="">Todas</option><option value="highSpend">Mucho gasto</option><option value="lowIssued">Baja emisión</option></select></label>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Campaña</th><th>${platform === "Meta" ? "Adset" : "Grupo"}</th><th>${platform === "Meta" ? "Creativo" : "Anuncio"}</th><th>Keyword</th><th>Inversión</th><th>Impresiones</th><th>Clics</th><th>CTR</th><th>CPC</th><th>CPM</th><th>Leads</th><th>Cotizó</th><th>Emitió</th><th>CPL</th><th>CPA</th></tr></thead><tbody id="${platform.toLowerCase()}Rows">${channelRows(rows)}</tbody></table></div>
+        `)}
+      `;
+      bindChannelFilters(platform);
+    }
+
+    function channelKpis(rows) {
+      const spend = sumRows(rows, "spend");
+      const impressions = sumRows(rows, "impressions");
+      const clicks = sumRows(rows, "clicks");
+      const leads = sumRows(rows, "leads");
+      const issued = sumRows(rows, "issued");
+      const ctr = impressions ? Math.round(clicks / impressions * 10000) / 100 : 0;
+      return `
+        ${kpi("Inversión", currency.format(spend), "Filtro aplicado")}
+        ${kpi("Impresiones", number.format(impressions), "Alcance comprado")}
+        ${kpi("Clics", number.format(clicks), `CTR ${ctr}%`, "good")}
+        ${kpi("Leads", number.format(leads), `CPL ${currency.format(Math.round(spend / Math.max(1, leads)))}`)}
+        ${kpi("Emisiones CRM", number.format(issued), "Atribución real", "good")}
+        ${kpi("CPA real", currency.format(Math.round(spend / Math.max(1, issued))), "Gasto / emitidos")}
+      `;
+    }
+
+    function renderClients() {
+      document.querySelector("#clients").innerHTML = `
+        <div class="kpi-grid">
+          ${kpi("Clientes activos", number.format(state.portfolio.activeClients), "+34 nuevos este mes", "good")}
+          ${kpi("Clientes en mora", "24", "47 pagos pendientes", "bad")}
+          ${kpi("Clientes en riesgo", state.portfolio.atRisk, "Requieren recuperación", "warn")}
+          ${kpi("Renovaciones próximas", state.portfolio.renewals, "Próximos 30 días", "warn")}
+          ${kpi("Prima mensual", currency.format(state.portfolio.monthlyPremium), "Estimada")}
+          ${kpi("Valor cartera", currency.format(state.portfolio.portfolioValue), "Anualizado", "good")}
+        </div>
+        <div class="module-grid">
+          ${panel("Clientes actuales", "Tocá una fila para abrir la ficha completa", `<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Producto</th><th>Compañía</th><th>Localidad</th><th>Género</th><th>Edad</th><th>Origen</th><th>Pago</th><th>Renovación</th><th>Riesgo</th></tr></thead><tbody>${state.clients.map(c => `<tr class="clickable-row" data-client-id="${c.id}"><td>${c.name}</td><td>${c.product}</td><td>${c.company}</td><td>${c.locality}</td><td>${c.gender}</td><td>${c.age || "-"}</td><td>${c.source}</td><td>${c.payment}</td><td>${c.renewal}</td><td><span class="pill ${c.risk === "Alto" ? "high" : c.risk === "Medio" ? "medium" : "low"}">${c.risk}</span></td></tr>`).join("")}</tbody></table></div>`)}
+          ${panel("Distribución de cartera", "Producto y compañía", `<div class="split-metric">
+            <div class="metric-row"><strong>Hogar</strong><span>39%</span><div class="track"><span style="width:39%"></span></div></div>
+            <div class="metric-row"><strong>Comercio</strong><span>27%</span><div class="track"><span style="width:27%; background: var(--accent-2)"></span></div></div>
+            <div class="metric-row"><strong>Vida</strong><span>19%</span><div class="track"><span style="width:19%; background: var(--ok)"></span></div></div>
+            <div class="metric-row"><strong>AP</strong><span>15%</span><div class="track"><span style="width:15%; background: #d97706"></span></div></div>
+          </div>`)}
+        </div>
+        <div class="layout-3">
+          ${panel("Localidad", "Clientes actuales", `<div class="split-metric">${demographicRows("locality")}</div>`)}
+          ${panel("Género", "Clientes actuales", `<div class="split-metric">${demographicRows("gender")}</div>`)}
+          ${panel("Edad", "Rangos de edad", `<div class="split-metric">${demographicRows("ageBand")}</div>`)}
+        </div>`;
+      bindClientRows();
+    }
+
+    function renderCancellations() {
+      const rows = state.cancellations;
+      const lostPremium = sumRows(rows, "premium");
+      const recoverable = rows.filter(row => row.status === "En recuperación" || row.status === "Pendiente").length;
+      document.querySelector("#cancellations").innerHTML = `
+        <div class="kpi-grid">
+          ${kpi("Bajas registradas", rows.length, "Últimos 30 días", "warn")}
+          ${kpi("Prima mensual perdida", currency.format(lostPremium), "Potencial recuperable")}
+          ${kpi("En recuperación", recoverable, "Acciones abiertas", "good")}
+          ${kpi("Motivo principal", "Precio", "Revisar propuesta", "warn")}
+          ${kpi("Origen con más bajas", "Meta", "2 casos mock")}
+          ${kpi("Meses promedio", Math.round(sumRows(rows, "months") / rows.length), "Permanencia antes de baja")}
+        </div>
+        <div class="layout-2">
+          ${panel("Bajas y anulaciones", "Motivo, canal y acción de recuperación", `<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Producto</th><th>Compañía</th><th>Origen</th><th>Motivo</th><th>Prima</th><th>Meses</th><th>Recuperación</th><th>Responsable</th><th>Estado</th></tr></thead><tbody>${cancellationRows()}</tbody></table></div>`)}
+          ${panel("Motivos de baja", "Lectura ejecutiva", `<div class="split-metric">
+            <div class="metric-row"><strong>Precio</strong><span>1</span><div class="track"><span style="width:100%"></span></div></div>
+            <div class="metric-row"><strong>Falta de pago</strong><span>1</span><div class="track"><span style="width:100%; background: var(--danger)"></span></div></div>
+            <div class="metric-row"><strong>Cambió de productor</strong><span>1</span><div class="track"><span style="width:100%; background: var(--warn)"></span></div></div>
+            <div class="metric-row"><strong>Cobertura insuficiente</strong><span>1</span><div class="track"><span style="width:100%; background: var(--accent-2)"></span></div></div>
+            <div class="metric-row"><strong>Cerró actividad</strong><span>1</span><div class="track"><span style="width:100%; background: var(--muted)"></span></div></div>
+          </div>`)}
+        </div>
+        ${panel("Acciones automáticas sugeridas", "Recuperación", `<div class="alert-list">
+          <div class="alert-item high"><div class="alert-title"><span>Baja por precio</span><span class="pill high">Alta</span></div><p>Enviar alternativa de cobertura con menor prima y pedir motivo específico.</p></div>
+          <div class="alert-item"><div class="alert-title"><span>Falta de pago</span><span class="pill medium">Media</span></div><p>Activar flujo de mora antes de anular y ofrecer regularización.</p></div>
+          <div class="alert-item low"><div class="alert-title"><span>Encuesta de baja</span><span class="pill low">Baja</span></div><p>Registrar motivo real para alimentar alertas de riesgo futuras.</p></div>
+        </div>`)}
+      `;
+    }
+
+    function renderClaims() {
+      document.querySelector("#claims").innerHTML = `
+        <div class="kpi-grid">
+          ${kpi("Siniestros totales", state.portfolio.claims, "Mes en curso")}
+          ${kpi("Abiertos", "6", "2 demorados", "warn")}
+          ${kpi("Cerrados", "12", "Tasa de cierre 66%", "good")}
+          ${kpi("Monto reclamado", currency.format(3475000), "Últimos casos")}
+          ${kpi("Monto aprobado", currency.format(84000), "Pendiente en revisión")}
+          ${kpi("Tiempo promedio", "9,4 días", "Resolución")}
+        </div>
+        <div class="module-grid">
+          ${panel("Gestión de siniestros", "Casos abiertos y recientes", `<table><thead><tr><th>ID</th><th>Cliente</th><th>Tipo</th><th>Compañía</th><th>Reclamado</th><th>Estado</th><th>Días</th></tr></thead><tbody>${state.claims.map(c => `<tr><td>${c.id}</td><td>${c.client}</td><td>${c.type}</td><td>${c.company}</td><td>${currency.format(c.claimed)}</td><td><span class="pill ${c.status.includes("pendiente") ? "high" : c.status === "Aprobado" ? "low" : "medium"}">${c.status}</span></td><td>${c.days}</td></tr>`).join("")}</tbody></table>`)}
+          ${panel("Tipos de siniestro", "Volumen mensual", `<div class="split-metric">
+            <div class="metric-row"><strong>Daño por agua</strong><span>31%</span><div class="track"><span style="width:31%"></span></div></div>
+            <div class="metric-row"><strong>Cristales</strong><span>24%</span><div class="track"><span style="width:24%; background: var(--accent-2)"></span></div></div>
+            <div class="metric-row"><strong>Robo</strong><span>18%</span><div class="track"><span style="width:18%; background: var(--warn)"></span></div></div>
+            <div class="metric-row"><strong>Otro</strong><span>27%</span><div class="track"><span style="width:27%; background: var(--ok)"></span></div></div>
+          </div>`)}
+        </div>`;
+    }
+
+    function renderAlerts() {
+      document.querySelector("#alerts").innerHTML = `
+        <div class="layout-2">
+          ${panel("Alertas accionables", "Prioridad, responsable y acción", `<div class="alert-list">${alertCards()}</div>`)}
+          ${panel("Alta rápida", "Estructura preparada", `<div class="form-grid">
+            <label>Categoría<select><option>Marketing</option><option>Ventas</option><option>Clientes</option><option>Pagos</option><option>Siniestros</option></select></label>
+            <label>Prioridad<select><option>Alta</option><option>Media</option><option>Baja</option></select></label>
+            <label>Responsable<input value="Dirección"></label>
+            <label>Estado<select><option>Pendiente</option><option>En curso</option><option>Resuelto</option></select></label>
+          </div>`)}
+        </div>`;
+    }
+
+    function renderAutomation() {
+      const flows = [
+        ["Bienvenida", "Cuando un cliente emite una póliza.", true],
+        ["Recordatorio de pago", "3 días antes, el día del vencimiento y 3 días después.", true],
+        ["Mora", "Flujo de recuperación para pagos pendientes o vencidos.", true],
+        ["Renovación", "Aviso 30 días antes del próximo vencimiento.", true],
+        ["Cross selling", "Detecta productos faltantes por cliente.", false],
+        ["Anulación", "Recuperación o encuesta de motivo de baja.", false]
+      ];
+      document.querySelector("#automation").innerHTML = `
+        <div class="module-grid">
+          ${panel("Flujos WhatsApp", "Activar o desactivar por caso", flows.map(([name, desc, checked]) => `<div class="toggle-row"><div><strong>${name}</strong><span>${desc}</span></div><label class="switch"><input type="checkbox" ${checked ? "checked" : ""}><span class="slider"></span></label></div>`).join(""))}
+          ${panel("Roles y permisos", "Visibilidad inicial", `<div class="role-strip">
+            <span class="pill info">Dueña / Dirección: todo</span>
+            <span class="pill">Marketing: campañas y leads</span>
+            <span class="pill">Comercial: leads y emisiones</span>
+            <span class="pill">Atención: clientes y pagos</span>
+            <span class="pill">Siniestros: módulo siniestros</span>
+            <span class="pill">Admin: configuración</span>
+          </div>`)}
+        </div>`;
+    }
+
+    function renderIntegrations() {
+      document.querySelector("#integrations").innerHTML = `
+        <div class="module-grid">
+          ${panel("Meta Marketing API", "Servicio syncMetaAdsData()", `<p>Variables esperadas: <span class="pill">META_ACCESS_TOKEN</span> <span class="pill">META_AD_ACCOUNT_ID</span> <span class="pill">META_APP_ID</span> <span class="pill">META_APP_SECRET</span></p><button class="btn primary" onclick="syncMetaAdsData()">↻ Sincronizar Meta</button><div class="sync-log" id="metaLog">Listo para sincronizar snapshots diarios de campañas, conjuntos, anuncios, inversión, impresiones, alcance, clics, CTR, CPC, CPM, leads y conversiones.</div>`)}
+          ${panel("Google Ads API", "Servicio syncGoogleAdsData()", `<p>Variables esperadas: <span class="pill">GOOGLE_ADS_CUSTOMER_ID</span> <span class="pill">GOOGLE_ADS_DEVELOPER_TOKEN</span> <span class="pill">GOOGLE_ADS_CLIENT_ID</span> <span class="pill">GOOGLE_ADS_CLIENT_SECRET</span> <span class="pill">GOOGLE_ADS_REFRESH_TOKEN</span></p><button class="btn primary" onclick="syncGoogleAdsData()">↻ Sincronizar Google Ads</button><div class="sync-log" id="googleLog">Listo para sincronizar snapshots diarios de campañas, grupos, keywords, anuncios, inversión, impresiones, clics, CTR, CPC, conversiones y términos de búsqueda.</div>`)}
+        </div>
+        ${panel("Modelo de datos preparado", "Snapshots + CRM real", `<table><thead><tr><th>Entidad</th><th>Uso</th><th>Campos clave</th></tr></thead><tbody>
+          <tr><td>ad_platform_snapshots</td><td>Métricas diarias Meta/Google</td><td>date, platform, campaign_id, spend, clicks, leads, conversions</td></tr>
+          <tr><td>crm_leads</td><td>Origen comercial granular</td><td>platform, campaign, adset, creative, keyword, status, quote_at, issued_at</td></tr>
+          <tr><td>clients</td><td>Cartera actual</td><td>status, acquisition_channel, estimated_value, churn_risk</td></tr>
+          <tr><td>policies</td><td>Pólizas emitidas</td><td>client_id, product, company, premium, renewal_date</td></tr>
+          <tr><td>payments</td><td>Mora y cobranza</td><td>policy_id, due_date, amount, status</td></tr>
+          <tr><td>claims</td><td>Siniestros</td><td>client_id, policy_id, status, claimed_amount, approved_amount</td></tr>
+          <tr><td>automation_rules</td><td>WhatsApp y acciones</td><td>trigger, enabled, channel, template, last_run_at</td></tr>
+          <tr><td>business_alerts</td><td>Panel accionable</td><td>priority, category, owner, recommended_action, status</td></tr>
+        </tbody></table>`)}
+      `;
+    }
+
+    async function syncMetaAdsData() {
+      const log = document.querySelector("#metaLog");
+      log.textContent = "Sincronizando Meta Ads...\nUsando mock porque no hay credenciales cargadas.\n";
+      await new Promise(resolve => setTimeout(resolve, 650));
+      log.textContent += "Snapshot creado: 3 campañas, 9 conjuntos, 21 anuncios, inversión " + currency.format(state.marketing.metaSpend) + ".\nTODO backend: reemplazar mock por llamada a Meta Marketing API.";
+    }
+
+    async function syncGoogleAdsData() {
+      const log = document.querySelector("#googleLog");
+      log.textContent = "Sincronizando Google Ads...\nUsando mock porque no hay credenciales cargadas.\n";
+      await new Promise(resolve => setTimeout(resolve, 650));
+      log.textContent += "Snapshot creado: 2 campañas, 18 keywords, 121 leads, inversión " + currency.format(state.marketing.googleSpend) + ".\nTODO backend: reemplazar mock por Google Ads API y refresh token.";
+    }
+
+    function bindLeadFilters() {
+      const selectors = ["leadPlatform", "leadCampaign", "leadAdset", "leadStatus", "leadOwner"].map(id => document.querySelector(`#${id}`));
+      const update = () => {
+        const filters = {
+          platform: document.querySelector("#leadPlatform").value,
+          campaign: document.querySelector("#leadCampaign").value,
+          adset: document.querySelector("#leadAdset").value,
+          status: document.querySelector("#leadStatus").value,
+          owner: document.querySelector("#leadOwner").value
+        };
+        const rows = state.leadsDetail.filter(lead => Object.entries(filters).every(([key, value]) => !value || lead[key] === value));
+        document.querySelector("#leadRows").innerHTML = rows.length ? leadRows(rows) : `<tr><td colspan="13">No hay leads para esos filtros.</td></tr>`;
+      };
+      selectors.forEach(select => select.addEventListener("change", update));
+    }
+
+    function bindChannelFilters(platform) {
+      const controls = [...document.querySelectorAll(`[data-channel-filter="${platform}"]`)];
+      const tableId = `#${platform.toLowerCase()}Rows`;
+      const kpiId = `#${platform.toLowerCase()}Kpis`;
+      const update = () => {
+        const filters = controls.reduce((acc, control) => {
+          acc[control.dataset.field] = control.value;
+          return acc;
+        }, {});
+        let rows = state.channelRows.filter(row => row.platform === platform);
+        rows = rows.filter(row => ["campaign", "adset", "creative", "keyword"].every(field => !filters[field] || row[field] === filters[field]));
+        if (filters.metric === "highSpend") rows = rows.filter(row => row.spend >= 35000);
+        if (filters.metric === "lowIssued") rows = rows.filter(row => row.issued <= 4);
+        document.querySelector(tableId).innerHTML = rows.length ? channelRows(rows) : `<tr><td colspan="15">No hay datos para esos filtros.</td></tr>`;
+        document.querySelector(kpiId).innerHTML = channelKpis(rows);
+      };
+      controls.forEach(control => control.addEventListener("change", update));
+    }
+
+    function renderNav() {
+      const nav = document.querySelector("#nav");
+      nav.innerHTML = pages.map(([id, icon, label]) => `<button data-view="${id}" class="${id === "executive" ? "active" : ""}"><span>${icon}</span>${label}</button>`).join("");
+      nav.addEventListener("click", event => {
+        const button = event.target.closest("button[data-view]");
+        if (!button) return;
+        const id = button.dataset.view;
+        document.querySelectorAll(".nav button").forEach(item => item.classList.toggle("active", item === button));
+        document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === id));
+        const page = pages.find(item => item[0] === id);
+        document.querySelector("#pageTitle").textContent = page[2];
+        document.querySelector("#pageSubtitle").textContent = page[3];
+      });
+    }
+
+    document.querySelector("#metaSync").addEventListener("click", () => {
+      document.querySelector('[data-view="integrations"]').click();
+      syncMetaAdsData();
+    });
+    document.querySelector("#googleSync").addEventListener("click", () => {
+      document.querySelector('[data-view="integrations"]').click();
+      syncGoogleAdsData();
+    });
+    document.querySelector("#closeClientModal").addEventListener("click", closeClientModal);
+    document.querySelector("#clientModal").addEventListener("click", event => {
+      if (event.target.id === "clientModal") closeClientModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeClientModal();
+    });
+
+    renderNav();
+    renderExecutive();
+    renderMarketing();
+    renderLeads();
+    renderChannel("Meta");
+    renderChannel("Google");
+    renderClients();
+    renderCancellations();
+    renderClaims();
+    renderAlerts();
+    renderAutomation();
+    renderIntegrations();
+  </script>
+</body>
+</html>
